@@ -107,11 +107,14 @@ Data_serena <- RandomPointsCD_data |>
 ```
 
 
+
 ## 1. Data simulation
 
 ### 1.1. Null hypothesis
 
 -	Simulate data under your null hypothesis. Generate the same number of data points that your actual dataset has.
+
+My null hypothesis
 
 ```{r}
 
