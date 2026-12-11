@@ -141,14 +141,14 @@ Now we can simulate our data under the null hypothesis.
 ```{r}
 set.seed(830)
 # creating the parameters:
-talek.0 <- rnorm(n = 5470, mean = 1777.289, sd = 1411.841)
-talek.1 <- rnorm(n = 548, mean = 1777.289, sd = 1411.841)
+talek0 <- abs(rnorm(n = 5470, mean = 1777.289, sd = 1411.841))
+talek1 <- abs(rnorm(n = 548, mean = 1777.289, sd = 1411.841))
 
 
 # Now we create the dataframe
 sim_null <- data.frame(
-  location = c(rep('talek.0', 5470), rep('talek.1', 548)), 
-  dist_br = c(talek.0, talek.1))
+  location = c(rep('talek0', 5470), rep('talek1', 548)), 
+  dist_br = c(talek0, talek1))
 head(sim_null)
 ```
 
@@ -185,14 +185,14 @@ length(Data_talek$dist_br[Data_talek$case == 1])
 ```{r}
 set.seed(830)
 # creating the parameters:
-talek.0_alt <- rnorm(n = 5470, mean = 1846.005, sd = 1360.02)
-talek.1_alt <- rnorm(n = 548, mean = 1091.382, sd = 1707.197)
+talek0_alt <- abs(rnorm(n = 5470, mean = 1846.005, sd = 1360.02))
+talek1_alt <- abs(rnorm(n = 548, mean = 1091.382, sd = 1707.197))
 
 
 # Now we create the dataframe
 sim_alt <- data.frame(
-  location = c(rep('talek.0', 5470), rep('talek.1', 548)), 
-  dist_br = c(talek.0_alt, talek.1_alt))
+  location = c(rep('talek0', 5470), rep('talek1', 548)), 
+  dist_br = c(talek0_alt, talek1_alt))
 head(sim_alt)
 ```
 
@@ -203,8 +203,11 @@ head(sim_alt)
 #### a) Null hypothesis:
 
 ```{r}
-NULL_mod <- lm(location ~ dist_br,
-               data = sim_null)
+sim_null$location <- as.factor(sim_null$location)
+
+NULL_mod <- glm(location ~ scale(dist_br),
+                family = 'binomial',
+                data = sim_null)
 summary(NULL_mod)
 Anova(NULL_mod)
 ```
@@ -217,8 +220,10 @@ Plot of the data with the model fit plotted on top of it
 #### b) Alternative hypothesis:
 
 ```{r}
-ALT_mod <- glm(case ~ scale(dist_br), 
-               family = binomial, 
+sim_alt$location <- as.factor(sim_alt$location)
+
+ALT_mod <- glm(location ~ scale(dist_br),
+               family = 'binomial',
                data = sim_alt)
 summary(ALT_mod)
 Anova(ALT_mod)
@@ -229,23 +234,30 @@ P-value
 Residual plot
 Plot of the data with the model fit plotted on top of it
 
-#### b) Alternative hypothesis:
-
-
 
 ### 2.2. Raw dataset
 
+Now using the raw data set for Talek hyenas.
+
 ```{r}
-Data_talek$year <- as.double(Data_talek$year)
+Data_talek$case <- as.factor(Data_talek$case)
 
-talek_rsf <- glm(case ~ scale(dist_br), 
-                 family = binomial, 
-                 data = Data_talek)
+Raw_mod <- glm(case ~ scale(dist_br), 
+               family = 'binomial', 
+               data = Data_talek)
 
-summary(talek_rsf)
-tab_model(talek_rsf)
+summary(Raw_mod)
+Anova(Raw_mod)
+```
+
+Model coefficients:
+P-value
+Residual plot
+Plot of the data with the model fit plotted on top of it
 
 
+
+```{r}
 # ylab = "Relative selection strength"
 result_plot <- 
   ggpredict(talek_rsf, terms = "dist_br [all]") |> 
