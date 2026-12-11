@@ -69,6 +69,7 @@ library(adehabitatHR) # for mcp
 library(brms)
 library(glmmTMB) # to make RSF models
 library(lme4)
+library(car)
 library(sjPlot)
 library(ggeffects) # to visualize lmer models binomial easily
 
@@ -92,64 +93,164 @@ RandomPointsCD_data <- RandomPointsCD_data |>
   rename(dist_br = dst_br_, dist_wt = dst_wt_, dist_tl = dst_tl, landmark = lndmrk_)
 ```
 
-Now I'll create some sub-dataset for each region created above.
+For the purpose of the project, I will only use Talek hyenas, so here is the filtered dataset for that region:
 
-Talek
 ```{r}
 Data_talek <- RandomPointsCD_data |>
   filter(region == "talek")
 ```
-
-Serena
-```{r}
-Data_serena <- RandomPointsCD_data |>
-  filter(region == "serena")
-```
-
 
 
 ## 1. Data simulation
 
 ### 1.1. Null hypothesis
 
--	Simulate data under your null hypothesis. Generate the same number of data points that your actual dataset has.
+Since I am only using Talek hyenas for this part of the project, the original hypothesis and prediction from part I will change a little bit.
 
-My null hypothesis
+Null hypothesis: the distance to the borders' Reserve, which act as a proxy for closeness to human areas, is not a feature significantly selected by the hyenas for denning. Thus, under this null hypothesis, we expect the distance from the border of the Reserve to not be different from the random locations generated previously within the population range.
+
+Here I will simulate data under the null hypothesis. The mean and standard deviation used here are going to be the overall means from my data (including locations 0 and 1). So that mean (+SD) would represent the overall average distance from the border of the Reserve for any randomly selected location on the territory. 
+
+
+#### a) Extracting parameters
+First, I need to extract the parameters for the null hypothesis, so mean and SD. I also need to know the number of locations (n).
 
 ```{r}
-
+mean(Data_talek$dist_br)
+sd(Data_talek$dist_br)
+length(Data_talek$dist_br)
 ```
+
+The mean is 1777.289 (in m) and the SD is 1411.841 (in m).
+For Talek the n = 6018
+
+I also need to know how much locations 0 (available) vs 1 (used):
+
+```{r}
+length(Data_talek$case[Data_talek$case == 0])
+length(Data_talek$case[Data_talek$case == 1])
+```
+
+Case 0 for Talek = 5470
+Case 1 for Talek = 548
+
+
+#### b) Simulating data
+Now we can simulate our data under the null hypothesis.
+
+```{r}
+set.seed(830)
+# creating the parameters:
+talek.0 <- rnorm(n = 5470, mean = 1777.289, sd = 1411.841)
+talek.1 <- rnorm(n = 548, mean = 1777.289, sd = 1411.841)
+
+
+# Now we create the dataframe
+sim_null <- data.frame(
+  location = c(rep('talek.0', 5470), rep('talek.1', 548)), 
+  dist_br = c(talek.0, talek.1))
+head(sim_null)
+```
+
 
 
 ### 1.2. Alternative hypothesis
 
--	Simulate data under your alternative hypothesis. Generate the same number of data points that your actual dataset has.
+Alternative hypothesis: Talek hyenas are significantly selecting for den locations closer to the border of the reserve more than randomly.
+
+Under that hypothesis, I would expect that there is a significant effect of the distance to the border's Reserve for the Talek region. This would mean that Talek hyenas that are exposed to a higher level of urbanization select communal den locations that are closer to the border of the Reserve. 
+
+The means for this one are going to be specific for locations 0 (available) and 1 (used)
+
+
+#### a) Extracting specific parameters
+
+For available locations
+```{r}
+mean(Data_talek$dist_br[Data_talek$case == 0])
+sd(Data_talek$dist_br[Data_talek$case == 0])
+length(Data_talek$dist_br[Data_talek$case == 0])
+```
+
+For used locations:
+```{r}
+mean(Data_talek$dist_br[Data_talek$case == 1])
+sd(Data_talek$dist_br[Data_talek$case == 1])
+length(Data_talek$dist_br[Data_talek$case == 1])
+```
+
+
+#### b) Simulating data
 
 ```{r}
+set.seed(830)
+# creating the parameters:
+talek.0_alt <- rnorm(n = 5470, mean = 1846.005, sd = 1360.02)
+talek.1_alt <- rnorm(n = 548, mean = 1091.382, sd = 1707.197)
 
+
+# Now we create the dataframe
+sim_alt <- data.frame(
+  location = c(rep('talek.0', 5470), rep('talek.1', 548)), 
+  dist_br = c(talek.0_alt, talek.1_alt))
+head(sim_alt)
 ```
+
 
 
 ## 2. Model fitting
-
--	Fit the linear model from Part 0 to your two simulated datasets and your actual data set. Report the following information for each of the three model fits:
-o	The model coefficients
-o	The p values
-o	A residual plot
-o	A plot of the data with the model fit plotted on top of it
-	Plots can be from base R or ggplot
-
 ### 2.1. Simulated dataset
+#### a) Null hypothesis:
 
 ```{r}
-
+NULL_mod <- lm(location ~ dist_br,
+               data = sim_null)
+summary(NULL_mod)
+Anova(NULL_mod)
 ```
+
+Model coefficients:
+P-value
+Residual plot
+Plot of the data with the model fit plotted on top of it
+
+#### b) Alternative hypothesis:
+
+```{r}
+ALT_mod <- glm(case ~ scale(dist_br), 
+               family = binomial, 
+               data = sim_alt)
+summary(ALT_mod)
+Anova(ALT_mod)
+```
+
+Model coefficients:
+P-value
+Residual plot
+Plot of the data with the model fit plotted on top of it
+
+#### b) Alternative hypothesis:
+
 
 
 ### 2.2. Raw dataset
 
 ```{r}
+Data_talek$year <- as.double(Data_talek$year)
 
+talek_rsf <- glm(case ~ scale(dist_br), 
+                 family = binomial, 
+                 data = Data_talek)
+
+summary(talek_rsf)
+tab_model(talek_rsf)
+
+
+# ylab = "Relative selection strength"
+result_plot <- 
+  ggpredict(talek_rsf, terms = "dist_br [all]") |> 
+  plot()
+result_plot
 ```
 
 
