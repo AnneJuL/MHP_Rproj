@@ -91,9 +91,8 @@ Here I had to do some very light data wrangling, including changing the names of
 
 ```{r}
 RandomPointsCD_data <- RandomPointsCD_data |>
-  mutate(region = ifelse(clan == "serenan" | clan == "serenas" | clan == "happyzebra", "serena", "talek")) |>
-  # I need to rename those since I can use variable names with _ at the end in the models
-  rename(dist_br = dst_br_, dist_wt = dst_wt_, dist_tl = dst_tl, landmark = lndmrk_)
+  mutate(region = ifelse(clan == "serenan" | clan == "serenas" | clan == "happyzebra", "serena", "talek")) |> # creating a region column that will group all the serena clans (3)
+  rename(dist_br = dst_br_, dist_wt = dst_wt_, dist_tl = dst_tl, landmark = lndmrk_) # rename those since I can use variable names with _ at the end in the models
 ```
 
 For the purpose of the project, I will only use Talek hyenas, so here is the filtered dataset for that region:
@@ -130,8 +129,8 @@ For Talek the n = 6018
 I also need to know how much locations 0 (available) vs 1 (used):
 
 ```{r}
-length(Data_talek$case[Data_talek$case == 0])
-length(Data_talek$case[Data_talek$case == 1])
+length(Data_talek$case[Data_talek$case == 0]) # length for case 0
+length(Data_talek$case[Data_talek$case == 1]) # length for case 1
 ```
 
 Case 0 for Talek = 5470
@@ -144,23 +143,25 @@ Now we can simulate our data under the null hypothesis.
 ```{r}
 set.seed(830)
 # creating the parameters:
-talek0 <- rnorm(n = 5470, mean = 1777.289, sd = 1411.841)
-talek1 <- rnorm(n = 548, mean = 1777.289, sd = 1411.841)
+talek0 <- rnorm(n = 5470, mean = 1777.289, sd = 1411.841) # data for available locations
+talek1 <- rnorm(n = 548, mean = 1777.289, sd = 1411.841) # data for used locations
 
 
 # Now we create the dataframe
 sim_null <- data.frame(
-  location = c(rep('0', 5470), rep('1', 548)), 
-  dist_br = c(talek0, talek1))
+  location = c(rep('0', 5470), rep('1', 548)), # creating the column that will be 0/1 with respective n
+  dist_br = c(talek0, talek1)) # the data simulated above
 head(sim_null)
 ```
 
 
 Here is a plot just to visualize the data:
 ```{r}
+
+#boxplot of the simulated data with jitter points
 NULL_boxplot <- ggplot(sim_null) +
   geom_boxplot(aes(y = dist_br, x = location, fill = location), show.legend = F) +
-  geom_jitter(aes(y = dist_br, x = location), show.legend = F, alpha = 0.03) +
+  geom_jitter(aes(y = dist_br, x = location), show.legend = F, alpha = 0.03) + # adding the points for both 0-1
   labs(y = "Distance to edge of the territory (m)",
        x = "") +
   theme(text = element_text(size = 15))
@@ -188,6 +189,9 @@ sd(Data_talek$dist_br[Data_talek$case == 0])
 length(Data_talek$dist_br[Data_talek$case == 0])
 ```
 
+The mean is 1846.005 (in m) and the SD is 1360.02 (in m) and n = 5470
+
+
 For used locations:
 ```{r}
 mean(Data_talek$dist_br[Data_talek$case == 1])
@@ -195,26 +199,30 @@ sd(Data_talek$dist_br[Data_talek$case == 1])
 length(Data_talek$dist_br[Data_talek$case == 1])
 ```
 
+The mean is 1091.382 (in m) and the SD is 1707.197 (in m).
+and n = 548
+
+
 
 #### b) Simulating data
 
 ```{r}
 set.seed(830)
 # creating the parameters:
-talek0_alt <- rnorm(n = 5470, mean = 1846.005, sd = 1360.02)
-talek1_alt <- rnorm(n = 548, mean = 1091.382, sd = 1707.197)
-
+talek0_alt <- rnorm(n = 5470, mean = 1846.005, sd = 1360.02) # for available locations
+talek1_alt <- rnorm(n = 548, mean = 1091.382, sd = 1707.197) # for used locations
 
 # Now we create the dataframe
 sim_alt <- data.frame(
-  location = c(rep('0', 5470), rep('1', 548)), 
-  dist_br = c(talek0_alt, talek1_alt))
+  location = c(rep('0', 5470), rep('1', 548)), # creating the column that will be 0/1 with respective n
+  dist_br = c(talek0_alt, talek1_alt)) # the data simulated above
 head(sim_alt)
 ```
 
 
 Here is a plot just to visualize the data:
 ```{r}
+# Here we make the boxplot which is the same code as above with jittered data points
 ALT_boxplot <- ggplot(sim_alt) +
   geom_boxplot(aes(y = dist_br, x = location, fill = location), show.legend = F) +
   geom_jitter(aes(y = dist_br, x = location), show.legend = F, alpha = 0.03) +
@@ -234,6 +242,7 @@ ________________________________________________________________________________
 #### a) Null model
 
 ```{r}
+# First we turn location as a factor to fit in the binomial model
 sim_null$location <- as.factor(sim_null$location)
 
 NULL_mod <- glm(location ~ scale(dist_br),
@@ -251,6 +260,7 @@ Here is a table including coefficients (Estimate column) of the 2 predictors :
 As well as their related p values (P) and confidence intervals (CI)
 
 ```{r}
+# This is a function that creates nice table with model results
 tab_model(NULL_mod, transform = NULL, string.est = "Estimate")
 ```
 
@@ -284,7 +294,7 @@ sim_null$location.num <- as.numeric(as.character(sim_null$location))
 plot_NULLmod <-
   ggpredict(NULL_mod, terms = "dist_br [all]") |> 
   plot() +
-  #overlaying the raw data
+  #overlaying the raw data as jittered
   geom_jitter(aes(y = location.num, x = dist_br), 
               data = sim_null, 
               show.legend = F, 
@@ -308,8 +318,10 @@ ________________________________________________________________________
 #### b) Alternative model
 
 ```{r}
+# Same thing we turn into a factor
 sim_alt$location <- as.factor(sim_alt$location)
 
+# model fitting
 ALT_mod <- glm(location ~ scale(dist_br),
                family = 'binomial',
                data = sim_alt)
@@ -324,7 +336,6 @@ Here is again the same table as above (section 2.1.a).
 ```{r}
 tab_model(ALT_mod, transform = NULL, string.est = "Estimate")
 ```
-
 
 
 ##### ii) Residual plot
@@ -379,8 +390,10 @@ Now using the raw data set for Talek hyenas.
 
 First, here is a plot just to visualize the data:
 ```{r}
+# Make case (same as location variable from before) as a factor
 Data_talek$case <- as.factor(Data_talek$case)
 
+# This is a plot with the same code then before
 RAW_boxplot <- ggplot(Data_talek) +
   geom_boxplot(aes(y = dist_br, x = case, fill = case), show.legend = F) +
   geom_jitter(aes(y = dist_br, x = case), show.legend = F, alpha = 0.03) +
@@ -394,8 +407,10 @@ RAW_boxplot
 
 #### a) Model
 ```{r}
+# This is just to make sure case is a factor class
 Data_talek$case <- as.factor(Data_talek$case)
 
+# fitting the binomial model with raw data
 RAW_mod <- glm(case ~ scale(dist_br), 
                family = 'binomial', 
                data = Data_talek)
