@@ -14,8 +14,8 @@ knitr::opts_chunk$set(echo = TRUE)
 rm(list = ls())
 ```
 
-
 ## 0. Libraries + Data
+
 ### i) Packages loading
 
 ```{r Packages, include=F}
@@ -102,7 +102,6 @@ Data_talek <- RandomPointsCD_data |>
   filter(region == "talek")
 ```
 
-
 ## 1. Data simulation
 
 ### 1.1. Null hypothesis
@@ -111,10 +110,10 @@ Since I am only using Talek hyenas for this part of the project, the original hy
 
 Null hypothesis: the distance to the Reserve's border, which act as a proxy for closeness to human areas, is not a feature significantly selected by the hyenas for denning. Thus, under this null hypothesis, we expect the distance from the border of the Reserve to not be different from the random locations generated previously within the population range.
 
-Here I will simulate data under the null hypothesis. The mean and standard deviation used here are going to be the overall means from my data (including locations 0 and 1). So that mean (+SD) would represent the overall average distance from the border of the Reserve for any randomly selected location on the territory. 
-
+Here I will simulate data under the null hypothesis. The mean and standard deviation used here are going to be the overall means from my data (including locations 0 and 1). So that mean (+SD) would represent the overall average distance from the border of the Reserve for any randomly selected location on the territory.
 
 #### a) Extracting parameters
+
 First, I need to extract the parameters for the null hypothesis, so mean and SD. I also need to know the number of locations (n).
 
 ```{r}
@@ -123,8 +122,7 @@ sd(Data_talek$dist_br)
 length(Data_talek$dist_br)
 ```
 
-The mean is 1777.289 (in m) and the SD is 1411.841 (in m).
-For Talek the n = 6018
+The mean is 1777.289 (in m) and the SD is 1411.841 (in m). For Talek the n = 6018
 
 I also need to know how much locations 0 (available) vs 1 (used):
 
@@ -133,11 +131,10 @@ length(Data_talek$case[Data_talek$case == 0]) # length for case 0
 length(Data_talek$case[Data_talek$case == 1]) # length for case 1
 ```
 
-Case 0 for Talek = 5470
-Case 1 for Talek = 548
-
+Case 0 for Talek = 5470 Case 1 for Talek = 548
 
 #### b) Simulating data
+
 Now we can simulate our data under the null hypothesis.
 
 ```{r}
@@ -154,8 +151,8 @@ sim_null <- data.frame(
 head(sim_null)
 ```
 
-
 Here is a plot just to visualize the data:
+
 ```{r}
 
 #boxplot of the simulated data with jitter points
@@ -169,20 +166,18 @@ NULL_boxplot <- ggplot(sim_null) +
 NULL_boxplot
 ```
 
-
-
 ### 1.2. Alternative hypothesis
 
 Alternative hypothesis: Talek hyenas are significantly selecting for den locations closer to the border of the Reserve more than randomly.
 
-Under that hypothesis, I would expect that there is a significant effect of the distance to the Reserve's border for the Talek region. This would mean that Talek hyenas that are exposed to a higher level of urbanization select communal den locations that are closer to the border of the Reserve. 
+Under that hypothesis, I would expect that there is a significant effect of the distance to the Reserve's border for the Talek region. This would mean that Talek hyenas that are exposed to a higher level of urbanization select communal den locations that are closer to the border of the Reserve.
 
 The means for this one are going to be specific for locations 0 (available) and 1 (used)
-
 
 #### a) Extracting specific parameters
 
 For available locations
+
 ```{r}
 mean(Data_talek$dist_br[Data_talek$case == 0])
 sd(Data_talek$dist_br[Data_talek$case == 0])
@@ -191,18 +186,15 @@ length(Data_talek$dist_br[Data_talek$case == 0])
 
 The mean is 1846.005 (in m) and the SD is 1360.02 (in m) and n = 5470
 
-
 For used locations:
+
 ```{r}
 mean(Data_talek$dist_br[Data_talek$case == 1])
 sd(Data_talek$dist_br[Data_talek$case == 1])
 length(Data_talek$dist_br[Data_talek$case == 1])
 ```
 
-The mean is 1091.382 (in m) and the SD is 1707.197 (in m).
-and n = 548
-
-
+The mean is 1091.382 (in m) and the SD is 1707.197 (in m). and n = 548
 
 #### b) Simulating data
 
@@ -219,8 +211,8 @@ sim_alt <- data.frame(
 head(sim_alt)
 ```
 
-
 Here is a plot just to visualize the data:
+
 ```{r}
 # Here we make the boxplot which is the same code as above with jittered data points
 ALT_boxplot <- ggplot(sim_alt) +
@@ -233,12 +225,12 @@ ALT_boxplot <- ggplot(sim_alt) +
 ALT_boxplot
 ```
 
-
-
-_________________________________________________________________________________________________
+------------------------------------------------------------------------
 
 ## 2. Model fitting
+
 ### 2.1. Simulated dataset
+
 #### a) Null model
 
 ```{r}
@@ -253,9 +245,7 @@ summary(NULL_mod)
 
 ##### i) Result table
 
-Here is a table including coefficients (Estimate column) of the 2 predictors :
-- the scaled distance to the Reserve's border for the available points (location = talek0), which here is the Intercept, 
-- and the effect of distance to the border on the used points (location = talek1), which is called dist br (for distance to the border), compared to the reference category.
+Here is a table including coefficients (Estimate column) of the 2 predictors : - the scaled distance to the Reserve's border for the available points (location = talek0), which here is the Intercept, - and the effect of distance to the border on the used points (location = talek1), which is called dist br (for distance to the border), compared to the reference category.
 
 As well as their related p values (P) and confidence intervals (CI)
 
@@ -264,23 +254,21 @@ As well as their related p values (P) and confidence intervals (CI)
 tab_model(NULL_mod, transform = NULL, string.est = "Estimate")
 ```
 
-
 ##### ii) Residual plot
+
 ```{r}
 plot(NULL_mod$residuals ~ NULL_mod$fitted.values)
 ```
 
-This plot looks a little bit funny, but this is because of the binomial model, which has a 2-level factor as a response variable. The important point to look for is if there is a curve pattern for any line of points, and it doesn't seem like there is. 
+This plot looks a little bit funny, but this is because of the binomial model, which has a 2-level factor as a response variable. The important point to look for is if there is a curve pattern for any line of points, and it doesn't seem like there is.
 
 Here I try a binned residual plot, which is typically use to look at residuals for binomial models:
+
 ```{r}
 binnedplot(fitted(NULL_mod), residuals(NULL_mod, type = "response"))
 ```
 
 Here we can analyse the plot the same we would a normal residual plot. From this, the model seems to fit well, the residuls are normally distributed around the horizontal line at 0.
-
-
-
 
 ##### iii) Plot of the data
 
@@ -311,9 +299,7 @@ plot_NULLmod <-
 plot_NULLmod
 ```
 
-
-________________________________________________________________________
-
+------------------------------------------------------------------------
 
 #### b) Alternative model
 
@@ -328,15 +314,13 @@ ALT_mod <- glm(location ~ scale(dist_br),
 summary(ALT_mod)
 ```
 
-
-
 ##### i) Result table
+
 Here is again the same table as above (section 2.1.a).
 
 ```{r}
 tab_model(ALT_mod, transform = NULL, string.est = "Estimate")
 ```
-
 
 ##### ii) Residual plot
 
@@ -344,15 +328,13 @@ tab_model(ALT_mod, transform = NULL, string.est = "Estimate")
 plot(ALT_mod$residuals ~ ALT_mod$fitted.values)
 ```
 
-So this plot is also hard to interpret. It is looking "normal", it is sort of how we expect residuals in binomial models to look like.*************
+So this plot is also hard to interpret. It is looking "normal", it is sort of how we expect residuals in binomial models to look like.\*\*\*\*\*\*\*\*\*\*\*\*\*
 
 ```{r}
 binnedplot(fitted(ALT_mod), residuals(ALT_mod, type = "response")) # the binned residual plot 
 ```
 
 Here the plot looks also like the model is a good fit. THe residuals are distributed somewhat normally and equally around 0 and the majority of the points falls within the bands so it is a good sign that the model fits fairly well.
-
-
 
 ##### iii) Plot of the data
 
@@ -383,12 +365,12 @@ plot_ALTmod <-
 plot_ALTmod
 ```
 
-
-
 ### 2.2. Raw dataset
+
 Now using the raw data set for Talek hyenas.
 
 First, here is a plot just to visualize the data:
+
 ```{r}
 # Make case (same as location variable from before) as a factor
 Data_talek$case <- as.factor(Data_talek$case)
@@ -404,8 +386,8 @@ RAW_boxplot <- ggplot(Data_talek) +
 RAW_boxplot
 ```
 
-
 #### a) Model
+
 ```{r}
 # This is just to make sure case is a factor class
 Data_talek$case <- as.factor(Data_talek$case)
@@ -418,18 +400,16 @@ RAW_mod <- glm(case ~ scale(dist_br),
 summary(RAW_mod)
 ```
 
-
-
 ##### i) Result table
+
 Here is again the same table as above (section 2.1.a).
 
 ```{r}
 tab_model(RAW_mod, transform = NULL, string.est = "Estimate")
 ```
 
-
-
 ##### ii) Residual plot
+
 ```{r}
 plot(RAW_mod$residuals ~ RAW_mod$fitted.values)
 ```
@@ -443,7 +423,6 @@ binnedplot(fitted(RAW_mod), residuals(RAW_mod, type = "response")) # the binned 
 So this looks pretty bad. Most of the points are outside the bands (below the lower band) and some points have pretty high values for residuals. For the purpose of this class, I will keep it like that since I believe the way to make it fit better falls outside of the expectations of this class, but that will definitely need to be investigate for my real analysis.
 
 A good thing to know about my data, is that in the simulation above, some data points simulated fell below 0, whereas my raw data do not have negative distances. This could explain why the model fit the 2 simulated dataset and not the raw one.
-
 
 ##### iii) Plot of the data
 
@@ -475,12 +454,3 @@ plot_RAWmod <-
 
 plot_RAWmod
 ```
-
-
-
-
-
-
-
-
-

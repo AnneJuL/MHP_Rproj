@@ -1,0 +1,179 @@
+---
+title: "General Model - Independent Project Part II - Anne Ju Laberge 
+| IBIO830"
+author: "Anne Ju Laberge"
+date: "`r Sys.Date()`"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+# Set chunk defaults: show code in every chunk
+knitr::opts_chunk$set(echo = TRUE)
+
+rm(list = ls())
+```
+
+## **0. Libraries + Data**
+
+#### i) Packages loading
+
+```{r Packages, message = F, warning = F}
+# for data manipulations
+library(readr) # load data
+library(dplyr) # data manip
+library(sf) # to load data
+library(ggplot2) # data visualization and graphs
+library(lme4) # the the linear model
+library(car) # for Anova()
+library(sjPlot) # for the tab_model function
+library(ggeffects) # for pretty plot for visualization
+```
+
+#### ii) Data loading
+
+```{r echo=T, results='hide'}
+RandomPointsCD_data <- sf::st_read("C:/Users/annej/Desktop/MSU/Analysis_Projects/MHP_Rproj/data_files/RandomPointsCD_data_covariables.shp")
+```
+
+#### iii) Data wrangling
+
+Here I had to do some very light data wrangling, including changing the names of my variables that changed after saving from the other data wrangling script.
+
+```{r}
+RandomPointsCD_data <- RandomPointsCD_data |>
+  mutate(region = ifelse(clan == "serenan" | clan == "serenas" | clan == "happyzebra", "serena", "talek")) |> # creating a region column that will group all the serena clans (3)
+  rename(dist_br = dst_br_, dist_wt = dst_wt_, dist_tl = dst_tl, landmark = lndmrk_) # rename those since I can use variable names with _ at the end in the models
+```
+
+For this analysis I will keep only the used locations for communal dens:
+```{r}
+UsedLoc_data <- RandomPointsCD_data |>
+  filter(case == 1) |>
+  mutate(distance_km = dist_br/1000) |> # Here I convert the distance in meters to km so that the numbers are nicer to look at
+  select(region, distance_km) # Here I get rid of all the columns I won't need for the model
+head(UsedLoc_data)
+
+length(UsedLoc_data$region) # to get n
+length(UsedLoc_data$region[UsedLoc_data$region == "talek"]) # to get n of Talek
+length(UsedLoc_data$region[UsedLoc_data$region == "serena"]) # to get n of Serena
+```
+
+Here we have 1424 number of observations, including 548 for Talek and 876 for Serena
+
+
+## **1. Hypotheses and Predictions** 
+
+Using data from 1989 to 2022 on den locations of a population of spotted hyenas in the Masai Mara National Reserve (MMNR) in Kenya, I tested the hypothesis that communal den locations of spotted hyenas will differ based on the level of anthropogenic exposure. I have data from two different study sites that are different in their level of anthropogenic exposure. The Serena site is considered a low anthropogenic exposure whereas the Talek site is considered in a high anthropogenic exposure. For this analysis, I will be using distance to the MMNR's border as a proxy for anthropogenic exposure as human communities are present all around that border and come into the Reserve with their livestock, interacting a lot with the hyenas there.
+
+The null hypothesis is that den locations are not affected by the distance to the border in either sites, i.e. human exposure does not affect locations for denning in spotted hyenas. The alternative hypothesis is that den locations will be impacted by the distance to the border, i.e. human exposure does impact locations of communal den for spotted hyenas. Under this alternative hypothesis, I predict that Talek den locations will be closer to the border than Serena den locations. This is because near human communities, there are few lions and hyenas tend to avoid areas of high lion abundance. 
+
+
+## **2. Model fitting**
+
+The general model fitted here uses distance to the border as a response variable as a function of region (Serena vs Talek), which is a categorical variable. Here is the equation for this model: 
+
+Distance[i] ~ B0 + B1x1[i] + e[i]
+
+Where distance is the response variable, B0 is the intercept, in this case the average distance of my reference category (Serena), B1 is the difference in distance between the two categories (it is the difference of my second category compared to the reference one, so the difference in distance of Talek compared to Serena), and e is the residuals of the model.
+
+#### i) Model
+
+```{r}
+# it is always a good habit to change the character variables into factor for model fitting I find
+UsedLoc_data$region <- as.factor(UsedLoc_data$region)
+
+# Now we fit the model using lm()
+UsedLoc_mod <- lm(distance_km ~ region, data = UsedLoc_data)
+summary(UsedLoc_mod) # to get coefficients and SE
+Anova(UsedLoc_mod) # to get p-values
+```
+
+## **3. Results**
+
+Table of the results :
+```{r}
+tab_model(UsedLoc_mod, transform = NULL, string.est = "Estimate")
+```
+
+Based on the model output, it shows that region has a significant effect on distance to the border of den locations. The intercept of the model (B0), which is the average distance to the border for den locations for the Serena site, is around 9.97km (+/- 0.08 SE). The model shows that den locations in Talek are significantly closer to the Reserve's border by 8.88 km (B1, +/- 0.14 SE, p < 0.001). Based on that, the average distance to the border for den locations in Talek is around 1.09km.
+
+
+#### iii) Plot of the residuals
+
+**Figure 1.** Residuals of the general linear model of distance to the border of the Masai Mara National Reserve, Kenya, for den locations as a function of region (Serena vs Talek) of spotted hyenas between 1989 and 2022. Each dot is the residual estimate for a single den location. The horizontal red line correspond to y=0 and is used for a visual purpose. 
+
+```{r}
+plot(UsedLoc_mod$residuals)
+abline(h = 0, col="red", lwd=1)
+```
+
+When plotting the residuals, they are evenly spread around the horizontal line at 0 (y=0), which means that the residuals are normally distributed around a mean of 0. This is an indication of a fairly good fit of the model.
+
+We can also visualize this by using a histogram:
+
+**Figure 2.** Histogram of the residuals of the general linear model of distance to the border of the Masai Mara National Reserve, Kenya, for den locations as a function of region (Serena vs Talek) of spotted hyenas between 1989 and 2022. 
+```{r}
+hist(UsedLoc_mod$residuals)
+```
+
+Again, same conclusion, the residuals are fairly well normally distributed, which means the model fits well. 
+
+
+#### iv) Plot of the model and data
+
+**Figure 3.** Boxplot of the distance to the border (km) of the Masai Mara National Reserve in Kenya to den locations as a function of region (Serena vs Talek) for spotted hyenas between 1989 and 2022. The boxplots correspond to the median and corresponding interquartile range of each region's raw data. The solid lines and black dots are the estimates from the general linear model with their corresponding 95% confidence intervals. The colored dots are raw jittered data points for both sites. The dashed line is just there to link the two model estimates. 
+
+```{r}
+# Model estimates extraction
+# I want the mean distance per region with 95% Confidence interval
+Mod_Est <- as.data.frame(ggpredict(UsedLoc_mod, terms = "region"))
+
+UsedLoc_plot <- 
+  # the raw data plot:
+  ggplot(UsedLoc_data, aes(x = region, y = distance_km)) + # set the variables and dataset in the ggplot
+  geom_jitter(aes(color = region), width = 0.2, height = 0,
+              show.legend = F, alpha = 0.3) + # raw data jittered
+  
+  geom_boxplot(aes(fill = region), alpha = 0.3, width = 0.5,
+               outlier.shape = NA, show.legend = F) + # boxplots
+  
+  # Now adding the model estimate to the plot:
+  geom_line(data = Mod_Est, aes(x = x, y = predicted, group = 1),
+            inherit.aes = F, linetype = "dashed") + # dashed line between estimates
+  geom_errorbar(data = Mod_Est,
+                aes(x = x, ymin = conf.low, ymax = conf.high),
+                inherit.aes = FALSE, width = 0.15, linewidth = 1) + # 95% CI with caps from the model
+  geom_point(data = Mod_Est, aes(x = x, y = predicted),
+             inherit.aes = FALSE, size = 2.5) +  # model estimate points
+  labs(y = "Distance to the border (km)", 
+       x = "") +
+  theme_classic() +
+  theme(text = element_text(size = 15))
+
+UsedLoc_plot
+```
+
+
+## **4. Discussion**
+
+Based on this model and the results, I can reject the null hypothesis saying that den locations are not affected by distance to the border since the effect of the distance is significantly different between my high anthorpogenic exposure site (Talek) and my low anthorpogenic exposure site (Serena). 
+
+The Talek hyenas are denning in locations significantly closer to the human communities. This is consistent with my prediction and hyena ecology, because hyenas are known to avoid lions, and lions are known to avoid human communities. Therefore, hyenas are finding an alternative high-quality niche near the human communities where there are low abundance of lions.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
