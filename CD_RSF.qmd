@@ -197,6 +197,38 @@ ggsave('IBIO830/Boxplot_serena.tiff', plot = Boxplot_serena, height = 5, width =
 ```
 
 
+### c) models:
+
+```{r}
+case1 <- RandomPointsCD_data |>
+  filter(case == 1)
+
+length(case1$region)
+
+
+test_830 <- lm(dist_br ~ region, data = case1)
+summary(test_830)  
+
+
+
+plot(test_830)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## 2.2. Cub Data
 
 ???cub number per den through years 

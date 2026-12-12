@@ -18,7 +18,7 @@ rm(list = ls())
 ## 0. Libraries + Data
 ### i) Packages loading
 
-```{r Packages}
+```{r Packages, include=F}
 # for data manipulations
 library(readr) # load data
 library(dplyr) # data manip
@@ -41,6 +41,9 @@ library(mapview)
 library(leaflet)
 library(leaflet.extras)
 library(amt) # to calculate home ranges (KDE)
+library(arm) # the binnedplot function is from
+library(arm) # the binnedplot function is from
+
 
 #from GuÃ©lat
 library(leaflet.extras2)
@@ -247,7 +250,7 @@ Here is a table including coefficients (Estimate column) of the 2 predictors :
 
 As well as their related p values (P) and confidence intervals (CI)
 
-```{r include=FALSE}
+```{r}
 tab_model(NULL_mod, transform = NULL, string.est = "Estimate")
 ```
 
@@ -261,8 +264,6 @@ This plot looks a little bit funny, but this is because of the binomial model, w
 
 Here I try a binned residual plot, which is typically use to look at residuals for binomial models:
 ```{r}
-library(arm) # the binnedplot function is from
-
 binnedplot(fitted(NULL_mod), residuals(NULL_mod, type = "response"))
 ```
 
@@ -320,7 +321,7 @@ summary(ALT_mod)
 ##### i) Result table
 Here is again the same table as above (section 2.1.a).
 
-```{r include=FALSE}
+```{r}
 tab_model(ALT_mod, transform = NULL, string.est = "Estimate")
 ```
 
@@ -378,6 +379,8 @@ Now using the raw data set for Talek hyenas.
 
 First, here is a plot just to visualize the data:
 ```{r}
+Data_talek$case <- as.factor(Data_talek$case)
+
 RAW_boxplot <- ggplot(Data_talek) +
   geom_boxplot(aes(y = dist_br, x = case, fill = case), show.legend = F) +
   geom_jitter(aes(y = dist_br, x = case), show.legend = F, alpha = 0.03) +
@@ -405,7 +408,7 @@ summary(RAW_mod)
 ##### i) Result table
 Here is again the same table as above (section 2.1.a).
 
-```{r include=FALSE}
+```{r}
 tab_model(RAW_mod, transform = NULL, string.est = "Estimate")
 ```
 
