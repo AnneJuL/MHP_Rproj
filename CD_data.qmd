@@ -12,15 +12,15 @@ Installing the package to have access to the MHP data (Just for the first time).
 
 ```{r For MHP data}
 
-install.packages("usethis")
-install.packages("devtools")
+#install.packages("usethis")
+#install.packages("devtools")
 
-library(usethis)
-library(devtools)
-usethis::create_github_token() # to create a Token
+#library(usethis)
+#library(devtools)
+#usethis::create_github_token() # to create a Token
 
-gitcreds::gitcreds_set()
-devtools::install_github("MaraHyenaProject/hyenadata", auth_token = gh::gh_token())
+#gitcreds::gitcreds_set()
+#devtools::install_github("MaraHyenaProject/hyenadata", auth_token = gh::gh_token())
 
 ```
 
@@ -1194,6 +1194,26 @@ ActiveCD_unique_wgs84 <- sf::st_write(ActiveCD_unique_wgs84, "data_files/ActiveC
 
 ```
 
+
+# RELOADING
+```{r}
+ActiveCD_wgs84 <- sf::st_read("data_files/ActiveCD_wgs84.shp")
+ActiveCD_sf <- sf::st_read("data_files/ActiveCD_sf.shp")
+DB_AllGPS_sf_wgs84 <- sf::st_read("data_files/DB_AllGPS_sf_wgs84.shp")
+ActiveCD_year_wgs84 <- sf::st_read("data_files/ActiveCD_year_wgs84.shp")
+```
+
+
+
+
+
+
+
+
+
+
+
+
 # 3. Data visualisation
 
 ## 3.1. Maps
@@ -1207,7 +1227,8 @@ Mapview is just to see real quick what the points look like.
 ```{r Mapviews}
 
 #According to year
-clan_yearly_CD_mapview <- mapview(ActiveCD_sf, xcol = "utme", ycol = "utmn", zcol = "year")
+clan_yearly_CD_mapview <- mapview(ActiveCD_sf, zcol = "year",
+        map.types = c("OpenStreetMap", "Esri.WorldImagery"))
 clan_yearly_CD_mapview
 
 htmlwidgets::saveWidget(clan_yearly_CD_mapview@map, "Maps/clan_yearly_CD_mapview.html", selfcontained = TRUE)
@@ -1484,6 +1505,9 @@ htmlwidgets::saveWidget(AllGPS_location_perclan_mapleaflet, file = "Maps/AllGPS_
 
 ```
 
+
+
+
 ### vi) Active CD
 
 with active CD dataframe:
@@ -1695,15 +1719,14 @@ excluded <- counts |>
 included <- counts |>
   filter(valid == "yes")
 
-excluded
-included
+#excluded
+#included
 
 ```
 
 Save
 
 ```{r}
-
 #  Save the dataframe
 mcp95_clan_year_sf <- sf::st_write(mcp95_clan_year_sf, "data_files/mcp95_clan_year_sf.shp", delete_dsn = T)
 
@@ -1759,7 +1782,7 @@ for (yr in years2) {
                      popup = ~paste("Year:", year, "<br>",
                                     "Clan:", clan, "<br>", 
                                     "Session:", session, "<br>",
-                                    "Landmark:", landmark_id),
+                                    "Landmark:", lndmrk_), #landmark_id
                      group = paste0("Year ", yr))  # group = year
   
   # Add MCP polygons
@@ -1796,7 +1819,6 @@ AllGPS_yearly_95MCPs_mapleaflet
 Save
 
 ```{r}
-
 # Save the map
 htmlwidgets::saveWidget(AllGPS_yearly_95MCPs_mapleaflet, file = "Maps/AllGPS_yearly_95MCPs_mapleaflet.html", selfcontained = TRUE)
 ```
@@ -1818,7 +1840,7 @@ presence_track <- make_track(
   crs = 4326,
   clan = clan,
   year = year,
-  landmark_id = landmark_id,
+  landmark_id = lndmrk_,
   month = month, 
   session = session)
 
@@ -2007,7 +2029,7 @@ Adding to the AllGPS
 # Adding the random point in the AllGPS_yearly_95MCPs_mapleaflet
 # New map object
 CD_yearly_95MCPs_withRandom_mapleaflet <- leaflet() |>
-  addProviderTiles(providers$Esri.WorldImagery) 
+  addProviderTiles(providers$OpenStreetMap) 
 
 pal2 <- colorFactor(palette = "viridis", domain = DB_AllGPS_sf_wgs84$clan)
 years2 <- sort(unique(DB_AllGPS_sf_wgs84$year))
@@ -2037,7 +2059,7 @@ for (yr in years2) {
                      fillOpacity = 0.8,
                      popup = ~paste("Year:", year, "<br>",
                                     "Clan:", clan, "<br>", 
-                                    "Landmark:", landmark_id, "<br>",
+                                    "Landmark:", lndmrk_, "<br>", #landmark_id
                                     "Month:", month),
                      group = paste0("Year ", yr))
   
@@ -2055,7 +2077,7 @@ for (yr in years2) {
 
 # Add controls + legend
 CD_yearly_95MCPs_withRandom_mapleaflet <- CD_yearly_95MCPs_withRandom_mapleaflet |>
-  addProviderTiles(providers$Esri.WorldImagery) |>
+  addProviderTiles(providers$OpenStreetMap) |>
 
   addLayersControl(
     baseGroups = paste0("Year ", years2),
@@ -2073,3 +2095,85 @@ CD_yearly_95MCPs_withRandom_mapleaflet
 # Save the map
 htmlwidgets::saveWidget(CD_yearly_95MCPs_withRandom_mapleaflet, file = "Maps/CD_yearly_95MCPs_withRandom_mapleaflet.html", selfcontained = TRUE)
 ```
+
+
+With no random:
+```{r}
+# Adding the random point in the AllGPS_yearly_95MCPs_mapleaflet
+# New map object
+CD_yearly_95MCPs_mapleaflet_rando <- leaflet() |>
+  addProviderTiles(providers$OpenStreetMap) 
+
+pal2 <- colorFactor(palette = "viridis", domain = DB_AllGPS_sf_wgs84$clan)
+years2 <- sort(unique(DB_AllGPS_sf_wgs84$year))
+
+
+for (yr in years2) {
+  
+  points_year  <- ActiveCD_wgs84 |> filter(year == yr)
+  mcp_year     <- mcp95_clan_year_sf |> filter(year == yr)
+  random_year  <- RandomPointsCD_yearly_data |> filter(year == yr, case == 0)
+  
+  # 1. Random points (back layer)
+  if (nrow(random_year) > 0) {
+    CD_yearly_95MCPs_mapleaflet_rando <- CD_yearly_95MCPs_mapleaflet_rando |>
+      addCircleMarkers(data = random_year,
+                       color = "blue", radius = 1, fillOpacity = 0.6,
+                       popup = ~paste("Year:", year, "<br>", "Random point"),
+                       group = paste0("Year ", yr))
+  }
+
+  
+  # 2. Used clan points (middle layer)
+  CD_yearly_95MCPs_mapleaflet_rando <- CD_yearly_95MCPs_mapleaflet_rando |>
+    addCircleMarkers(data = points_year,
+                     color = ~pal2(clan),
+                     radius = 1,
+                     fillOpacity = 0.8,
+                     popup = ~paste("Year:", year, "<br>",
+                                    "Clan:", clan, "<br>", 
+                                    "Landmark:", lndmrk_, "<br>", #landmark_id
+                                    "Month:", month),
+                     group = paste0("Year ", yr))
+  
+  # 3. MCP polygons (top layer)
+  CD_yearly_95MCPs_mapleaflet_rando <- CD_yearly_95MCPs_mapleaflet_rando |>
+    addPolygons(data = mcp_year,
+                color = "red",
+                fillColor = "none",
+                weight = 2,
+                fillOpacity = 0.05,
+                popup = ~paste("Year:", year, "<br>",
+                               "Clan:", clan),
+                group = paste0("Year ", yr))
+}
+
+# Add controls + legend
+CD_yearly_95MCPs_mapleaflet_rando <- CD_yearly_95MCPs_mapleaflet_rando |>
+  addProviderTiles(providers$OpenStreetMap) |>
+
+  addLayersControl(
+    baseGroups = paste0("Year ", years2),
+    options = layersControlOptions(collapsed = FALSE)
+  ) |>
+  addScaleBar(position = "bottomleft", options = list(metric = TRUE, imperial = FALSE)) |>
+  addLegend("bottomright", pal = pal2, values = ActiveCD_wgs84$clan,
+            title = "Clan", opacity = 1)
+
+CD_yearly_95MCPs_mapleaflet_rando
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

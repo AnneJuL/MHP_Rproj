@@ -92,7 +92,8 @@ Here I had to do some very light data wrangling, including changing the names of
 ```{r}
 RandomPointsCD_data <- RandomPointsCD_data |>
   mutate(region = ifelse(clan == "serenan" | clan == "serenas" | clan == "happyzebra", "serena", "talek")) |> # creating a region column that will group all the serena clans (3)
-  rename(dist_br = dst_br_, dist_wt = dst_wt_, dist_tl = dst_tl, landmark = lndmrk_) # rename those since I can use variable names with _ at the end in the models
+  rename(dist_br = dst_br_, dist_wt = dst_wt_, dist_tl = dst_tl, landmark = lndmrk_) |> # rename those since I can use variable names with _ at the end in the models
+  mutate(distance_km = dist_br/1000)
 ```
 
 For the purpose of the project, I will only use Talek hyenas, so here is the filtered dataset for that region:
@@ -377,8 +378,8 @@ Data_talek$case <- as.factor(Data_talek$case)
 
 # This is a plot with the same code then before
 RAW_boxplot <- ggplot(Data_talek) +
-  geom_boxplot(aes(y = dist_br, x = case, fill = case), show.legend = F) +
-  geom_jitter(aes(y = dist_br, x = case), show.legend = F, alpha = 0.03) +
+  geom_boxplot(aes(y = distance_km, x = case, fill = case), show.legend = F) +
+  geom_jitter(aes(y = distance_km, x = case), show.legend = F, alpha = 0.03) +
   labs(y = "Distance to edge of the territory (m)",
        x = "") +
   theme(text = element_text(size = 15))
@@ -393,7 +394,7 @@ RAW_boxplot
 Data_talek$case <- as.factor(Data_talek$case)
 
 # fitting the binomial model with raw data
-RAW_mod <- glm(case ~ scale(dist_br), 
+RAW_mod <- glm(case ~ scale(distance_km), 
                family = 'binomial', 
                data = Data_talek)
 
@@ -435,10 +436,10 @@ Data_talek$case.num <- as.numeric(as.character(Data_talek$case))
 
 # now the plot, using ggpredict to be able to plot the curve
 plot_RAWmod <-
-  ggpredict(RAW_mod, terms = "dist_br [all]") |> 
+  ggpredict(RAW_mod, terms = "distance_km [all]") |> 
   plot() +
   #overlaying the raw data
-  geom_jitter(aes(y = case.num, x = dist_br), 
+  geom_jitter(aes(y = case.num, x = distance_km), 
               data = Data_talek,
               show.legend = F,
               inherit.aes = F,
@@ -453,4 +454,48 @@ plot_RAWmod <-
 
 
 plot_RAWmod
+```
+
+RSS(x) = exp(B1\*(x - x_ref)/SD)
+
+x is distance and x_ref is a reference distance to which we compare the distance x
+
+```{r}
+# take the coefficients and standard error from the model
+b1    <- coef(RAW_mod)[2]
+se_b1 <- sqrt(vcov(RAW_mod)[2, 2])
+
+# take the mean and standard deviation of my data
+mean <- mean(Data_talek$distance_km, na.rm = TRUE)
+sd  <- sd(Data_talek$distance_km, na.rm = TRUE)
+
+# the reference distance is going to be 0, where it means the border
+x_ref <- 0
+
+# RSS and CI 95 %
+rss_df <- data.frame(distance_km = seq(min(Data_talek$distance_km, na.rm = TRUE),
+                                   max(Data_talek$distance_km, na.rm = TRUE),
+                                   length.out = 200))
+delta      <- (rss_df$distance_km - x_ref) / sd
+rss_df$rss <- exp(b1 * delta)
+rss_df$lwr <- exp(b1 * delta - 1.96 * se_b1 * abs(delta))
+rss_df$upr <- exp(b1 * delta + 1.96 * se_b1 * abs(delta))
+
+orange <- "#D85A30"
+
+# Graphique
+plot_RSS <- ggplot(rss_df, aes(x = distance_km, y = rss)) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), fill = orange, alpha = 0.3) +
+  geom_line(colour = orange, linewidth = 1.2) +
+  geom_rug(data = subset(Data_talek, case.num == 1), aes(x = distance_km),
+           inherit.aes = FALSE, sides = "b", alpha = 0.1) +
+  scale_x_continuous(breaks = seq(0, 13, by = 1),
+                     labels = seq(0, 13, by = 1)) +
+  labs(y = "Relative selection strength (RSS)",
+       x = "Distance to the MMNR's border (km)") +
+  theme_classic() +
+  theme(text = element_text(size = 15))
+
+plot_RSS
 ```

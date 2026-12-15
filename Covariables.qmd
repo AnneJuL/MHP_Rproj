@@ -506,7 +506,7 @@ CD_points <- RandomPointsCD_data |>
 test_map <- CD_points |>
   filter(session == "t37451")
 
-mapview(test_map)
+mapview(test_map, map.types = c("OpenStreetMap", "Esri.WorldImagery"))
 
 ```
 
@@ -519,7 +519,7 @@ landmark <- tblLandmarks |>
 
 landmark_sf <- st_as_sf(landmark, coords = c("utme", "utmn"), crs = 32736)
 
-mapview(landmark_sf)
+mapview(landmark_sf, map.types = c("OpenStreetMap", "Esri.WorldImagery"))
 ```
 
 ### 1.3.2. Map
@@ -533,28 +533,33 @@ Mara_LULC_wgs84_small <- terra::aggregate(Mara_LULC_wgs84, fact = 20)
 ```
 
 ```{r}
+# keeping only the used points
+CD_landcover <- RandomPointsCD_data |>
+  filter(case == 1) |>
+  mutate(region = ifelse(clan == "serenan" | clan == "serenas" | clan == "happyzebra", "serena", "talek")) 
+
 # Create color palette:
 pal_LULC <- colorNumeric(palette = terrain.colors(20), 
                     domain = values(Mara_LULC_wgs84), 
                     na.color = "transparent")
 
-
-# keeping only the used points
-CD_landcover <- RandomPointsCD_data |>
-  filter(case == 1)
-
+# colors for the regions (serena vs talek):
+pal_region <- colorFactor(palette = c("red", "blue"),
+                          domain = c("serena", "talek"))
 
 Mara_LULC_CD_leaflet <- leaflet() |>
   addProviderTiles(providers$Esri.WorldImagery) |>
   addRasterImage(Mara_LULC_wgs84_small, colors = pal_LULC, opacity = 0.6) |>
   addCircleMarkers(data = CD_landcover,
-                   color = "red",
+                   fillColor = ~pal_region(region),
                    radius = 2, stroke = FALSE, fillOpacity = 0.9,
                    popup = ~paste("Clan:", clan, "<br>", 
                                   "LC:", landcover, "<br>",
                                   "Landmark:", lndmrk_))  |>
   addLegend(pal = pal_LULC, values = values(Mara_LULC_wgs84_small),
-            title = "Landcover", position = "bottomright")
+            title = "Landcover", position = "bottomright") |>
+  addLegend(pal = pal_region, values = CD_landcover$region,
+            title = "Region", position = "topright")
 
 Mara_LULC_CD_leaflet
 # red points are the active dens
@@ -564,6 +569,38 @@ Mara_LULC_CD_leaflet
 #save
 htmlwidgets::saveWidget(Mara_LULC_CD_leaflet, file = "Maps/Mara_LULC_CD_leaflet.html", selfcontained = TRUE)
 ```
+
+With no landcover, using leaflet:
+```{r}
+# keeping only the used points
+CD_landcover <- RandomPointsCD_data |>
+  filter(case == 1) |>
+  mutate(region = ifelse(clan == "serenan" | clan == "serenas" | clan == "happyzebra", "serena", "talek")) 
+
+
+# colors for the regions (serena vs talek):
+pal_region <- colorFactor(palette = c("red", "blue"),
+                          domain = c("serena", "talek"))
+
+ActiveCD_leaflet_simple <- leaflet() |>
+  addProviderTiles(providers$OpenStreetMap) |>
+  addCircleMarkers(data = CD_landcover,
+                   fillColor = ~pal_region(region),
+                   radius = 2, stroke = FALSE, fillOpacity = 0.9,
+                   popup = ~paste("Clan:", clan, "<br>", 
+                                  "LC:", landcover, "<br>",
+                                  "Landmark:", lndmrk_))  |>
+  addLegend(pal = pal_region, values = CD_landcover$region,
+            title = "Region", position = "topright")
+
+ActiveCD_leaflet_simple
+# red points are the active dens
+```
+
+
+
+
+
 
 ```{r}
 
